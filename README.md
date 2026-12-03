@@ -145,7 +145,7 @@ try SmartPO3A.
 
 ### Mettre à jour un SmartBoot déjà installé
 
-La compilation GitHub Actions produit une image **application seule**. Pour mettre à jour le SmartBoot installé avec sa table de partitions d'origine :
+Pour conserver la table de partitions et les applications déjà installées, utiliser l'image **application seule** :
 
 1. Ouvrir l'onglet **Actions** du dépôt.
 2. Ouvrir la dernière exécution réussie de **SmartPO3A Cardputer ADV**.
@@ -153,17 +153,23 @@ La compilation GitHub Actions produit une image **application seule**. Pour mett
 4. Extraire `SmartPO3A-CardputerADV-v1.1.0-app.bin`.
 5. Flasher cette image à l'adresse **`0x10000`**.
 
-Avec esptool :
-
 ```sh
 esptool --chip esp32s3 --port PORT write-flash 0x10000 SmartPO3A-CardputerADV-v1.1.0-app.bin
 ```
 
-Remplacer `PORT` par le port série du Cardputer. L'image app seule **ne doit jamais être écrite à `0x0`**. Ne pas utiliser `tools/flash.sh --table` pour une mise à jour : cela réinitialiserait la table des partitions et supprimerait les applications installées.
+Remplacer `PORT` par le port série du Cardputer. L'image app seule **ne doit jamais être écrite à `0x0`**.
 
-### Première installation
+### Première installation ou récupération complète
 
-L'artefact de mise à jour ci-dessus ne contient ni bootloader ni table de partitions. Pour une première installation, suivre d'abord la procédure complète publiée par le projet d'origine : <https://github.com/MINIsmaja/SmartBoot>. Ensuite, installer l'application SmartPO3A à `0x10000`.
+L'artefact contient aussi `SmartPO3A-CardputerADV-v1.1.0-full.bin`, une image fusionnée qui inclut le bootloader SmartPO3A, la table de partitions 8 Mo et l'application. Cette image complète se flashe à **`0x0`** :
+
+```sh
+esptool --chip esp32s3 --port PORT write-flash 0x0 SmartPO3A-CardputerADV-v1.1.0-full.bin
+```
+
+Cette opération réinstalle la base SmartPO3A et réinitialise l'organisation des applications en mémoire interne : les applications installées précédemment ne seront plus référencées. Les fichiers de la microSD ne sont pas touchés. À réserver à une première installation ou à une récupération lorsque le bootloader ou la table de partitions ne sont pas fiables.
+
+Ne pas flasher l'image complète à `0x10000`, et ne pas flasher l'image application seule à `0x0`.
 
 ---
 
