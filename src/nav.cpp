@@ -1,4 +1,5 @@
 #include <vector>
+#include "sdcard.h"
 #include "screens.h"
 
 namespace {
@@ -14,8 +15,11 @@ void push(Screen* s) {
 
 void pop() {
     if (stack.size() > 1) stack.pop_back();
-    if (!stack.empty() && stack.back() == screens::home())
+    if (!stack.empty() && stack.back() == screens::home()) {
+        // Release the SD SPI bus when leaving an SD-file details/install flow.
+        sdcard::unmount();
         screens::refreshHomeLibrary();
+    }
 }
 
 void reset(Screen* s) {
