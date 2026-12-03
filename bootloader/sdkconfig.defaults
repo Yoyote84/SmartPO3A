@@ -1,6 +1,6 @@
-# Cardputer ADV (Stamp-S3A / ESP32-S3FN8): use DIO consistently in ROM, bootloader and app.
-# A hardware-tested Cardputer ADV bring-up reports that QIO can leave the ROM in download
-# mode / prevent the second-stage bootloader from starting. The SmartPO3A app image is DIO too.
+# Cardputer ADV (Stamp-S3A / ESP32-S3FN8): use DIO in the second-stage bootloader.
+# The SmartPO3A application image is also DIO. Some ADV projects use QIO and some DIO;
+# this build chooses the conservative DIO mode and keeps bootloader/app settings aligned.
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
 CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
 CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
