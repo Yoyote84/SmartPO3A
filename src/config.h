@@ -1,8 +1,8 @@
 #pragma once
 
 // Rename the whole firmware here.
-#define APP_NAME    "SmartBoot"
-#define APP_VERSION "1.0.0"
+#define APP_NAME    "SmartPO3A"
+#define APP_VERSION "1.1.0"
 
 // Screen layout (landscape, 240x135)
 constexpr int SCREEN_W   = 240;
