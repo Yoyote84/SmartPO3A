@@ -1,5 +1,4 @@
 // SmartBoot - a friendly firmware launcher for the M5Stack Cardputer ADV.
-// Step 1: the user interface. The store uses built-in sample data and installs are simulated.
 #include <M5Cardputer.h>
 #include "catalog.h"
 #include "devtools.h"
@@ -11,8 +10,6 @@
 #include "ui.h"
 #include "usbdrive.h"
 
-// Downloads (TLS) run on the loop task, and installs draw their progress from inside the
-// download; with the default 8 KB only ~2 KB was left during an install.
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 
 namespace {
@@ -21,6 +18,10 @@ bool dimmed = false;
 bool toastShown = false;
 uint32_t lastFrame = 0;
 uint32_t lastRefresh = 0;
+
+void bootLog(const char* stage) {
+    Serial.printf("[SmartPO3A] %s\n", stage);
+}
 
 void click(Key k) {
     if (settings::get().sound) M5Cardputer.Speaker.tone(k == Key::Back ? 1400 : 2200, 12);
@@ -36,41 +37,71 @@ void dimWhenIdle() {
 }  // namespace
 
 void setup() {
-    usbdrive::init();  // before anything uses the serial port
-    auto cfg = M5.config();
-    M5Cardputer.begin(cfg, true);
     Serial.begin(115200);
-    Serial.setRxBufferSize(8192);  // room for the catalog's large header line on sideload
-    settings::load();
-    devtools::begin();
+    delay(150);
+    bootLog("ROM handed control to application");
 
-    // M5GFX 0.3.0+ starts the Cardputer / Cardputer ADV in landscape at rotation 0.
-    // Rotation 1 is portrait and clips the fixed 240x135 SmartPO3A canvas.
-    M5Cardputer.Display.setRotation(0);
+    usbdrive::init();
+    bootLog("USB routing checked");
+
+    auto cfg = M5.config();
+
+    // Split M5Unified and keyboard startup: the display must be visibly alive even if
+    // the ADV's TCA8418 keyboard controller or a later storage subsystem fails.
+    M5.begin(cfg);
+    bootLog("M5Unified.begin returned");
+
+    M5Cardputer.Display.setRotation(0);  // M5GFX 0.3.x upright landscape = 240x135
+    M5Cardputer.Display.setBrightness(255);
+    M5Cardputer.Display.fillScreen(TFT_BLACK);
+    M5Cardputer.Display.setTextColor(TFT_GREEN, TFT_BLACK);
+    M5Cardputer.Display.setTextSize(2);
+    M5Cardputer.Display.drawString("SmartPO3A", 8, 18);
+    M5Cardputer.Display.setTextSize(1);
+    M5Cardputer.Display.drawString("Initialisation...", 8, 48);
+    Serial.printf("[SmartPO3A] Display initialized: %d x %d\n",
+                  M5Cardputer.Display.width(), M5Cardputer.Display.height());
+
+    M5Cardputer.Keyboard.begin();
+    bootLog("ADV keyboard initialized");
+
+    Serial.setRxBufferSize(8192);
+    settings::load();
+    bootLog("Private settings loaded");
     settings::applyBrightness();
+    devtools::begin();
+    bootLog("Developer support initialized");
+
     M5Cardputer.Speaker.setVolume(80);
     canvas.setColorDepth(16);
     canvas.createSprite(SCREEN_W, SCREEN_H);
+    bootLog("UI sprite created");
 
-    catalog::begin();  // mount storage, load cached/built-in list
-    net::begin();      // start Wi-Fi, reconnect to a saved network
-    apps::begin();     // installed apps; boot points back at SmartBoot
+    catalog::begin();
+    bootLog("LittleFS/catalog initialized");
+    net::begin();
+    bootLog("Wi-Fi subsystem initialized");
+    apps::begin();
+    bootLog("Application partitions scanned");
 
     nav::reset(screens::splash());
     nav::render();
+    bootLog("First SmartPO3A frame rendered");
 }
 
 void loop() {
-    M5Cardputer.update();
+    M5.update();
+    M5Cardputer.Keyboard.updateKeyList();
+    M5Cardputer.Keyboard.updateKeysState();
 #ifndef SMARTBOOT_RELEASE
-    devtools::poll();  // serial dev console (screenshots, test installs); not in release builds
+    devtools::poll();
 #endif
     net::poll();
 
     bool redraw = false;
     KeyEvent e = input::poll();
     if (e.key != Key::None) {
-        if (dimmed) {  // the first key only wakes the screen
+        if (dimmed) {
             dimmed = false;
             settings::applyBrightness();
         } else {
@@ -84,7 +115,7 @@ void loop() {
         toastShown = !toastShown;
         redraw = true;
     }
-    if (millis() - lastRefresh > 5000) {  // keeps battery and status info fresh
+    if (millis() - lastRefresh > 5000) {
         lastRefresh = millis();
         redraw = true;
     }
