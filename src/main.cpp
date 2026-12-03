@@ -41,6 +41,14 @@ void setup() {
     delay(150);
     bootLog("ROM handed control to application");
 
+    // Keep the shared SPI devices deselected before M5Unified touches the board.
+    // GPIO5 is the LoRa-1262 NSS and GPIO12 is microSD CS on this Cardputer ADV setup.
+    pinMode(5, OUTPUT);
+    digitalWrite(5, HIGH);
+    pinMode(12, OUTPUT);
+    digitalWrite(12, HIGH);
+    bootLog("LoRa NSS and microSD CS set inactive");
+
     usbdrive::init();
     bootLog("USB routing checked");
 
