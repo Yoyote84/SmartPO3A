@@ -44,7 +44,9 @@ void setup() {
     settings::load();
     devtools::begin();
 
-    M5Cardputer.Display.setRotation(1);
+    // M5GFX 0.3.0+ starts the Cardputer / Cardputer ADV in landscape at rotation 0.
+    // Rotation 1 is portrait and clips the fixed 240x135 SmartPO3A canvas.
+    M5Cardputer.Display.setRotation(0);
     settings::applyBrightness();
     M5Cardputer.Speaker.setVolume(80);
     canvas.setColorDepth(16);
