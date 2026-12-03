@@ -9,6 +9,14 @@ on:
       - 'platformio.ini'
       - 'custom_8mb.csv'
       - '.github/workflows/build-cardputer-adv.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'platformio.ini'
+      - 'custom_8mb.csv'
+      - '.github/workflows/build-cardputer-adv.yml'
   workflow_dispatch:
 
 permissions:
