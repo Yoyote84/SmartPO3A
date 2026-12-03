@@ -1,5 +1,9 @@
 name: SmartPO3A Cardputer ADV
 
+concurrency:
+  group: smartpo3a-cardputer-adv-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
@@ -9,6 +13,7 @@ on:
       - 'bootloader/**'
       - 'platformio.ini'
       - 'custom_8mb.csv'
+      - 'tools/**'
       - '.github/workflows/build-cardputer-adv.yml'
   pull_request:
     branches:
