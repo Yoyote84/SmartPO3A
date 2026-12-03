@@ -6,6 +6,7 @@ on:
       - feature/sd-library-lora-sharing
     paths:
       - 'src/**'
+      - 'bootloader/**'
       - 'platformio.ini'
       - 'custom_8mb.csv'
       - '.github/workflows/build-cardputer-adv.yml'
@@ -14,6 +15,7 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'bootloader/**'
       - 'platformio.ini'
       - 'custom_8mb.csv'
       - '.github/workflows/build-cardputer-adv.yml'
@@ -59,7 +61,29 @@ jobs:
           cd dist
           sha256sum "SmartPO3A-CardputerADV-v1.1.0-app.bin" > "SmartPO3A-CardputerADV-v1.1.0-app.bin.sha256"
 
-      - name: Upload firmware artifact
+      - name: Build SmartPO3A bootloader
+        run: cd bootloader && pio run
+
+      - name: Package complete recovery image
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=".pio/build/release/firmware.bin"
+          PARTITIONS=".pio/build/release/partitions.bin"
+          BOOTLOADER="bootloader/.pio/build/bootloader/bootloader.bin"
+          FULL="dist/SmartPO3A-CardputerADV-v1.1.0-full.bin"
+          test -s "$APP"
+          test -s "$PARTITIONS"
+          test -s "$BOOTLOADER"
+          esptool --chip esp32s3 merge-bin -o "$FULL" \
+            0x0 "$BOOTLOADER" \
+            0x8000 "$PARTITIONS" \
+            0x10000 "$APP"
+          test -s "$FULL"
+          sha256sum "$FULL" > "$FULL.sha256"
+          echo "Complete image ready. First-install/recovery only; this replaces internal flash."
+
+      - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
           name: SmartPO3A-CardputerADV-v1.1.0
