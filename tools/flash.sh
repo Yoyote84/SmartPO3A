@@ -21,7 +21,7 @@ pio run
 
 PARTS=()
 if [ "$TABLE" = 1 ]; then PARTS=(0x8000 "$B/partitions.bin"); fi
-esptool --port "$PORT" --after no-reset write-flash \
+esptool --port "$PORT" --after no-reset write-flash --flash-mode dio --flash-size 8MB \
   0x0      "$BL/bootloader.bin" \
   "${PARTS[@]}" \
   0x10000  "$B/firmware.bin"
