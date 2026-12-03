@@ -15,7 +15,7 @@ Le workflow GitHub Actions **SmartPO3A Cardputer ADV** compile la cible `release
 
 1. Ouvrir l'onglet **Actions** du dépôt.
 2. Ouvrir l'exécution **SmartPO3A Cardputer ADV** terminée avec succès.
-3. Télécharger l'artefact `SmartPO3A-CardputerADV-v1.1.0`.
+3. Télécharger l'artefact `SmartPO3A-CardputerADV-v1.1.1`.
 4. L'archive contient le firmware applicatif et son fichier SHA-256.
 
 ## Mise à jour d'un SmartBoot déjà installé
@@ -30,11 +30,23 @@ Le fichier `*-app.bin` est une image d'application seule, pas une image complèt
 Exemple avec esptool :
 
 ```sh
-esptool --chip esp32s3 --port PORT write-flash 0x10000 SmartPO3A-CardputerADV-v1.1.0-app.bin
+esptool --chip esp32s3 --port PORT write-flash 0x10000 SmartPO3A-CardputerADV-v1.1.1-app.bin
 ```
 
 Remplacer `PORT` par le port série réel du Cardputer. Garder une sauvegarde de la flash et des fichiers de la microSD avant toute opération.
 
+## Récupération complète
+
+L'artefact contient aussi `SmartPO3A-CardputerADV-v1.1.1-full.bin` : bootloader, table de partitions 8 Mo et application réunis. Le bootloader et l'application sont construits en DIO pour le Cardputer ADV.
+
+Cette image fusionnée s'écrit à `0x0` :
+
+```sh
+esptool --chip esp32s3 --port PORT write-flash --flash-mode dio --flash-size 8MB 0x0 SmartPO3A-CardputerADV-v1.1.1-full.bin
+```
+
+Attention : cela remplace la base interne SmartPO3A et réinitialise les partitions d'applications internes. Les fichiers de la microSD restent intacts. Ne pas utiliser cette image pour une simple mise à jour.
+
 ## Validation
 
-Le workflow vérifie que le fichier existe, que sa taille tient dans la partition factory de 0x1B0000 octets et qu'esptool sait lire les métadonnées de l'image. Le partage SPI devra encore être testé sur le matériel réel avec le Cap LoRa-1262 branché.
+Le workflow vérifie que l'application est une image ESP32-S3 de 8 Mo en mode DIO, vérifie la taille de la partition factory, compile le bootloader personnalisé et génère l'image complète DIO. Le fonctionnement doit encore être confirmé sur un Cardputer ADV physique avec le Cap LoRa-1262 branché.
