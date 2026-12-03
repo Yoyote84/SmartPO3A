@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Download SmartPO3A" src="https://img.shields.io/badge/download-v1.0.0-4F8CFF?style=for-the-badge"></a>
+  <a href="../../releases/latest"><img alt="Download SmartPO3A" src="https://img.shields.io/badge/download-v1.1.0-4F8CFF?style=for-the-badge"></a>
   <img alt="Device: Cardputer ADV" src="https://img.shields.io/badge/device-Cardputer%20ADV-2FCB8A?style=for-the-badge">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-9B7BFF?style=for-the-badge"></a>
 </p>
@@ -151,13 +151,13 @@ Download the files from the [latest release](../../releases/latest).
 
 ### Windows: double-click
 
-1. Download **`SmartPO3A-v1.0.0-windows.zip`** and unzip it.
+1. Download **`SmartPO3A-v1.1.0-windows.zip`** and unzip it.
 2. Connect the Cardputer ADV with a USB-C **data** cable and turn it on.
 3. Double-click **`flash.bat`** and follow the instructions.
 
 ### Any computer: in the browser (Chrome or Edge)
 
-1. Download **`SmartPO3A-v1.0.0.bin`**.
+1. Download **`SmartPO3A-v1.1.0.bin`**.
 2. Open Espressif's web flasher: <https://espressif.github.io/esptool-js/>
 3. Click **Connect** and pick the Cardputer's port.
 4. Set the flash address to **`0x0`**, choose the `.bin` file and click **Program**.
@@ -166,7 +166,7 @@ Download the files from the [latest release](../../releases/latest).
 
 ```sh
 pip install esptool
-esptool --chip esp32s3 write_flash 0x0 SmartPO3A-v1.0.0.bin
+esptool --chip esp32s3 write_flash 0x0 SmartPO3A-v1.1.0.bin
 ```
 
 If the Cardputer isn't found, hold the **G0** button while plugging it in and try again.
@@ -247,7 +247,7 @@ Found a bug or have an idea? Please [open an issue](../../issues). Pull requests
 You need [PlatformIO](https://platformio.org) and a Cardputer ADV connected over USB.
 
 ```sh
-git clone https://github.com/MINIsmaja/SmartPO3A.git
+git clone https://github.com/Yoyote84/SmartPO3A.git
 cd SmartPO3A
 tools/flash.sh --table      # first time: bootloader + partition table + SmartPO3A
 tools/flash.sh              # later: update SmartPO3A, keep installed apps
