@@ -24,6 +24,17 @@ struct Listing {
     bool truncated = false;      // the folder had more entries than we keep in RAM
 };
 
+// One firmware file available on the SD card, exposed as a shortcut on Home.
+struct FirmwareFile {
+    String name;
+    String path;
+    uint32_t size = 0;
+    uint32_t color = 0;          // 0xRRGGBB tile color
+};
+
+// Recursively discover .bin files in the root and subfolders (bounded for RAM).
+bool scanFirmware(std::vector<FirmwareFile>& out, size_t maxFiles = 48);
+
 // Lists a folder. Without allFiles only folders and .bin files are kept.
 bool list(const String& path, bool allFiles, Listing& out);
 
