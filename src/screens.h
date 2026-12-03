@@ -32,6 +32,7 @@ Screen* confirmInstall(const Firmware& fw, const installer::Check& check);
 Screen* install(const Firmware& fw, const installer::Check& check);
 Screen* confirmRemove(const App& app);
 Screen* sdBrowser();  // install .bin files from the microSD card
+void refreshHomeLibrary();  // refresh SD firmware shortcuts after returning Home
 Screen* transfer();   // get files onto the SD card: Wi-Fi upload page or USB drive
 Screen* wifiShare();  // the Wi-Fi upload page
 Screen* usbDrive();   // the SD card as a USB drive
