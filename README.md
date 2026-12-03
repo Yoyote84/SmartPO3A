@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Download SmartPO3A" src="https://img.shields.io/badge/download-v1.1.0-4F8CFF?style=for-the-badge"></a>
+  <a href="../../actions"><img alt="Build SmartPO3A" src="https://img.shields.io/badge/build-GitHub%20Actions-4F8CFF?style=for-the-badge"></a>
   <img alt="Device: Cardputer ADV" src="https://img.shields.io/badge/device-Cardputer%20ADV-2FCB8A?style=for-the-badge">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-9B7BFF?style=for-the-badge"></a>
 </p>
@@ -141,35 +141,29 @@ try SmartPO3A.
 
 ---
 
-## Install
+## Install et mise à jour
 
-> **Heads-up:** installing SmartPO3A replaces everything on the Cardputer: its current firmware,
-> installed apps and settings. Files on the SD card are not touched. You can always go back to
-> stock firmware later (see [FAQ](#faq)).
+### Mettre à jour un SmartBoot déjà installé
 
-Download the files from the [latest release](../../releases/latest).
+La compilation GitHub Actions produit une image **application seule**. Pour mettre à jour le SmartBoot installé avec sa table de partitions d'origine :
 
-### Windows: double-click
+1. Ouvrir l'onglet **Actions** du dépôt.
+2. Ouvrir la dernière exécution réussie de **SmartPO3A Cardputer ADV**.
+3. Télécharger l'artefact `SmartPO3A-CardputerADV-v1.1.0`.
+4. Extraire `SmartPO3A-CardputerADV-v1.1.0-app.bin`.
+5. Flasher cette image à l'adresse **`0x10000`**.
 
-1. Download **`SmartPO3A-v1.1.0-windows.zip`** and unzip it.
-2. Connect the Cardputer ADV with a USB-C **data** cable and turn it on.
-3. Double-click **`flash.bat`** and follow the instructions.
-
-### Any computer: in the browser (Chrome or Edge)
-
-1. Download **`SmartPO3A-v1.1.0.bin`**.
-2. Open Espressif's web flasher: <https://espressif.github.io/esptool-js/>
-3. Click **Connect** and pick the Cardputer's port.
-4. Set the flash address to **`0x0`**, choose the `.bin` file and click **Program**.
-
-### Command line (macOS, Linux, Windows)
+Avec esptool :
 
 ```sh
-pip install esptool
-esptool --chip esp32s3 write_flash 0x0 SmartPO3A-v1.1.0.bin
+esptool --chip esp32s3 --port PORT write-flash 0x10000 SmartPO3A-CardputerADV-v1.1.0-app.bin
 ```
 
-If the Cardputer isn't found, hold the **G0** button while plugging it in and try again.
+Remplacer `PORT` par le port série du Cardputer. L'image app seule **ne doit jamais être écrite à `0x0`**. Ne pas utiliser `tools/flash.sh --table` pour une mise à jour : cela réinitialiserait la table des partitions et supprimerait les applications installées.
+
+### Première installation
+
+L'artefact de mise à jour ci-dessus ne contient ni bootloader ni table de partitions. Pour une première installation, suivre d'abord la procédure complète publiée par le projet d'origine : <https://github.com/MINIsmaja/SmartBoot>. Ensuite, installer l'application SmartPO3A à `0x10000`.
 
 ---
 
@@ -209,7 +203,9 @@ SmartPO3A itself uses about 1.8 MB of the Cardputer's 8 MB flash; installed apps
 
 ## Recommended apps
 
-SD library note: files on the microSD are shortcuts, not executable-in-place apps. Select a shortcut to install that firmware into internal flash, then launch it from Home. Installed applications still share the Cardputer's limited 8 MB flash.
+Every pick supports the Cardputer ADV according to its author, and the list is picked so there's something for everyone.
+
+**SD library:** up to 48 `.bin` files on the microSD (root and subfolders) appear as shortcuts on Home. They are not executed in place: selecting one opens its installer, copies it into internal flash, and then the installed app can be launched from Home. The installed apps still share the Cardputer's limited 8 MB flash.
 
 | App | What it's for | By |
 |---|---|---|
