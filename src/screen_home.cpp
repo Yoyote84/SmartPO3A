@@ -55,7 +55,7 @@ class Home : public Screen {
         sdFiles.erase(std::remove_if(sdFiles.begin(), sdFiles.end(), [](const sdcard::FirmwareFile& f) {
             if (apps::byId(String("sd:") + f.path)) return true;
             // Keep compatibility with root-file installs from the earlier SmartBoot identity.
-            return f.path == "/" + f.name && apps::byId(String("sd:") + f.name);
+            return f.path == (String("/") + f.name) && apps::byId(String("sd:") + f.name);
         }), sdFiles.end());
     }
 
