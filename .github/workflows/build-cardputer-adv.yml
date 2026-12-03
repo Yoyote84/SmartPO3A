@@ -55,11 +55,14 @@ jobs:
             echo "Firmware is too large: $SIZE bytes (factory partition limit: $LIMIT)"
             exit 1
           fi
-          esptool --chip esp32s3 image-info "$IMAGE"
+          INFO="$(esptool --chip esp32s3 image-info "$IMAGE")"
+          echo "$INFO"
+          grep -q "Flash mode: DIO" <<< "$INFO"
+          grep -q "Flash size: 8MB" <<< "$INFO"
           mkdir -p dist
-          cp "$IMAGE" "dist/SmartPO3A-CardputerADV-v1.1.0-app.bin"
+          cp "$IMAGE" "dist/SmartPO3A-CardputerADV-v1.1.1-app.bin"
           cd dist
-          sha256sum "SmartPO3A-CardputerADV-v1.1.0-app.bin" > "SmartPO3A-CardputerADV-v1.1.0-app.bin.sha256"
+          sha256sum "SmartPO3A-CardputerADV-v1.1.1-app.bin" > "SmartPO3A-CardputerADV-v1.1.1-app.bin.sha256"
 
       - name: Build SmartPO3A bootloader
         run: cd bootloader && pio run
@@ -71,22 +74,23 @@ jobs:
           APP=".pio/build/release/firmware.bin"
           PARTITIONS=".pio/build/release/partitions.bin"
           BOOTLOADER="bootloader/.pio/build/bootloader/bootloader.bin"
-          FULL="dist/SmartPO3A-CardputerADV-v1.1.0-full.bin"
+          FULL="dist/SmartPO3A-CardputerADV-v1.1.1-full.bin"
           test -s "$APP"
           test -s "$PARTITIONS"
           test -s "$BOOTLOADER"
-          esptool --chip esp32s3 merge-bin -o "$FULL" \
+          esptool --chip esp32s3 merge-bin --flash-mode dio --flash-size 8MB -o "$FULL" \
             0x0 "$BOOTLOADER" \
             0x8000 "$PARTITIONS" \
             0x10000 "$APP"
           test -s "$FULL"
+          esptool --chip esp32s3 image-info "$BOOTLOADER"
           sha256sum "$FULL" > "$FULL.sha256"
           echo "Complete image ready. First-install/recovery only; this replaces internal flash."
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: SmartPO3A-CardputerADV-v1.1.0
+          name: SmartPO3A-CardputerADV-v1.1.1
           path: dist/*
           if-no-files-found: error
           retention-days: 30
