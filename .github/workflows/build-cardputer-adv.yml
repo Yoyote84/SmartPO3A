@@ -89,7 +89,7 @@ jobs:
             0x10000 "$APP"
           test -s "$FULL"
           esptool --chip esp32s3 image-info "$BOOTLOADER"
-          sha256sum "$FULL" > "$FULL.sha256"
+          (cd dist && sha256sum "$(basename "$FULL")" > "$(basename "$FULL").sha256")
           echo "Complete image ready. First-install/recovery only; this replaces internal flash."
 
       - name: Upload firmware artifacts
