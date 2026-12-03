@@ -114,14 +114,15 @@ bool mount() {
 
     // Cardputer ADV microSD and Cap LoRa-1262 share SCK/MISO/MOSI.
     // Keep the SX1262 deselected before starting the SD transaction on the bus.
-    pinMode(PIN_LORA_CS, OUTPUT);
     digitalWrite(PIN_LORA_CS, HIGH);
-    pinMode(PIN_CS, OUTPUT);
     digitalWrite(PIN_CS, HIGH);
+    pinMode(PIN_LORA_CS, OUTPUT);
+    pinMode(PIN_CS, OUTPUT);
     delayMicroseconds(10);
 
     SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI, PIN_CS);
-    mounted = SD.begin(PIN_CS, SPI, 25000000);
+    // Keep the shared bus within the SX1262's documented SPI clock limit.
+    mounted = SD.begin(PIN_CS, SPI, 16000000);
     if (!mounted) {
         digitalWrite(PIN_CS, HIGH);
         digitalWrite(PIN_LORA_CS, HIGH);
