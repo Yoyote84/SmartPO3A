@@ -20,7 +20,11 @@ uint32_t lastFrame = 0;
 uint32_t lastRefresh = 0;
 
 void bootLog(const char* stage) {
+#ifndef SMARTBOOT_RELEASE
     Serial.printf("[SmartPO3A] %s\n", stage);
+#else
+    (void)stage;
+#endif
 }
 
 void click(Key k) {
@@ -37,9 +41,11 @@ void dimWhenIdle() {
 }  // namespace
 
 void setup() {
+#ifndef SMARTBOOT_RELEASE
     Serial.begin(115200);
     delay(150);
     bootLog("ROM handed control to application");
+#endif
 
     // Keep the shared SPI devices deselected before M5Unified touches the board.
     // GPIO5 is the LoRa-1262 NSS and GPIO12 is microSD CS on this Cardputer ADV setup.
@@ -67,13 +73,17 @@ void setup() {
     M5Cardputer.Display.drawString("SmartPO3A", 8, 18);
     M5Cardputer.Display.setTextSize(1);
     M5Cardputer.Display.drawString("Initialisation...", 8, 48);
+#ifndef SMARTBOOT_RELEASE
     Serial.printf("[SmartPO3A] Display initialized: %d x %d\n",
                   M5Cardputer.Display.width(), M5Cardputer.Display.height());
+#endif
 
     M5Cardputer.Keyboard.begin();
     bootLog("ADV keyboard initialized");
 
+#ifndef SMARTBOOT_RELEASE
     Serial.setRxBufferSize(8192);
+#endif
     settings::load();
     bootLog("Private settings loaded");
     settings::applyBrightness();
