@@ -149,25 +149,25 @@ Pour conserver la table de partitions et les applications déjà installées, ut
 
 1. Ouvrir l'onglet **Actions** du dépôt.
 2. Ouvrir la dernière exécution réussie de **SmartPO3A Cardputer ADV**.
-3. Télécharger l'artefact `SmartPO3A-CardputerADV-v1.1.0`.
-4. Extraire `SmartPO3A-CardputerADV-v1.1.0-app.bin`.
+3. Télécharger l'artefact `SmartPO3A-CardputerADV-v1.1.1`.
+4. Extraire `SmartPO3A-CardputerADV-v1.1.1-app.bin`.
 5. Flasher cette image à l'adresse **`0x10000`**.
 
 ```sh
-esptool --chip esp32s3 --port PORT write-flash 0x10000 SmartPO3A-CardputerADV-v1.1.0-app.bin
+esptool --chip esp32s3 --port PORT write-flash 0x10000 SmartPO3A-CardputerADV-v1.1.1-app.bin
 ```
 
 Remplacer `PORT` par le port série du Cardputer. L'image app seule **ne doit jamais être écrite à `0x0`**.
 
 ### Première installation ou récupération complète
 
-L'artefact contient aussi `SmartPO3A-CardputerADV-v1.1.0-full.bin`, une image fusionnée qui inclut le bootloader SmartPO3A, la table de partitions 8 Mo et l'application. Cette image complète se flashe à **`0x0`** :
+L'artefact contient aussi `SmartPO3A-CardputerADV-v1.1.1-full.bin`, une image fusionnée qui inclut le bootloader SmartPO3A, la table de partitions 8 Mo et l'application. Cette image complète se flashe à **`0x0`** :
 
 ```sh
-esptool --chip esp32s3 --port PORT write-flash 0x0 SmartPO3A-CardputerADV-v1.1.0-full.bin
+esptool --chip esp32s3 --port PORT write-flash --flash-mode dio --flash-size 8MB 0x0 SmartPO3A-CardputerADV-v1.1.1-full.bin
 ```
 
-Cette opération réinstalle la base SmartPO3A et réinitialise l'organisation des applications en mémoire interne : les applications installées précédemment ne seront plus référencées. Les fichiers de la microSD ne sont pas touchés. À réserver à une première installation ou à une récupération lorsque le bootloader ou la table de partitions ne sont pas fiables.
+L'image complète est construite en mode flash DIO (et non QIO) et déclarée pour 8 Mo. Cette opération réinstalle la base SmartPO3A et réinitialise l'organisation des applications en mémoire interne : les applications installées précédemment ne seront plus référencées. Les fichiers de la microSD ne sont pas touchés. À réserver à une première installation ou à une récupération lorsque le bootloader ou la table de partitions ne sont pas fiables.
 
 Ne pas flasher l'image complète à `0x10000`, et ne pas flasher l'image application seule à `0x0`.
 
