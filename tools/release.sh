@@ -12,7 +12,7 @@ BL=bootloader/.pio/build/bootloader
 pio run -e release
 (cd bootloader && pio run)
 mkdir -p dist
-esptool --chip esp32s3 merge-bin -o "dist/$NAME.bin" \
+esptool --chip esp32s3 merge-bin --flash-mode dio --flash-size 8MB -o "dist/$NAME.bin" \
   0x0 "$BL/bootloader.bin" 0x8000 "$B/partitions.bin" 0x10000 "$B/firmware.bin"
 (cd dist && sha256sum "$NAME.bin" > "$NAME.bin.sha256")
 
