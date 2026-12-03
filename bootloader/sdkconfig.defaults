@@ -1,9 +1,8 @@
-# Flash settings of the stock Arduino bootloader (bootloader_qio_80m; its image header says DIO).
-# QIO matters: this bootloader switches the flash into quad mode, and Arduino apps built for QIO
-# (SmartBoot included) rely on that. With a DIO bootloader their data reads (NVS, LittleFS)
-# come back blank, and NVS then writes over the real data.
+# Cardputer ADV (Stamp-S3A / ESP32-S3FN8): use DIO consistently in ROM, bootloader and app.
+# A hardware-tested Cardputer ADV bring-up reports that QIO can leave the ROM in download
+# mode / prevent the second-stage bootloader from starting. The SmartPO3A app image is DIO too.
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
-CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
 CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 
 # Same bootloader options as the Arduino core (framework-arduinoespressif32-libs/esp32s3/sdkconfig).
