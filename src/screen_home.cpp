@@ -2,6 +2,7 @@
 // selected when the Cardputer is turned on; then SmartBoot's own tiles.
 #include <algorithm>
 #include "apps.h"
+#include "sdcard.h"
 #include "screens.h"
 
 using ui::Icon;
@@ -20,13 +21,43 @@ const Item ITEMS[] = {
 constexpr int FIXED = sizeof(ITEMS) / sizeof(ITEMS[0]);
 
 class Home : public Screen {
+    static constexpr size_t MAX_SD_SHORTCUTS = 48;
     int sel = 0;
     float pos = 0;  // animated position of the carousel
+    std::vector<sdcard::FirmwareFile> sdFiles;
 
-    int count() const { return apps::count() + FIXED; }
+    int count() const { return apps::count() + (int)sdFiles.size() + FIXED; }
     bool isApp(int i) const { return i < apps::count(); }
-    const Item& fixed(int i) const { return ITEMS[i - apps::count()]; }
-    uint16_t colorOf(int i) const { return isApp(i) ? rgb(apps::get(i).color) : fixed(i).color; }
+    bool isSdFile(int i) const {
+        return i >= apps::count() && i < apps::count() + (int)sdFiles.size();
+    }
+    const sdcard::FirmwareFile& sdFile(int i) const { return sdFiles[i - apps::count()]; }
+    const Item& fixed(int i) const { return ITEMS[i - apps::count() - (int)sdFiles.size()]; }
+    uint16_t colorOf(int i) const {
+        if (isApp(i)) return rgb(apps::get(i).color);
+        if (isSdFile(i)) return rgb(sdFile(i).color);
+        return fixed(i).color;
+    }
+
+    String itemName(int i) const {
+        if (isApp(i)) return apps::get(i).name;
+        if (isSdFile(i)) {
+            String name = sdFile(i).name;
+            if (name.endsWith(".bin") || name.endsWith(".BIN")) name.remove(name.length() - 4);
+            return name;
+        }
+        return fixed(i).name;
+    }
+
+    void scanSdShortcuts() {
+        sdFiles.clear();
+        if (!sdcard::scanFirmware(sdFiles, MAX_SD_SHORTCUTS)) return;
+        sdFiles.erase(std::remove_if(sdFiles.begin(), sdFiles.end(), [](const sdcard::FirmwareFile& f) {
+            if (apps::byId(String("sd:") + f.path)) return true;
+            // Keep compatibility with root-file installs from the earlier SmartBoot identity.
+            return f.path == "/" + f.name && apps::byId(String("sd:") + f.name);
+        }), sdFiles.end());
+    }
 
     void launch(const App& app) {
         canvas.fillScreen(col::bg);
@@ -41,7 +72,17 @@ class Home : public Screen {
 
     void open(int i) {
         if (isApp(i)) return launch(apps::get(i));
-        switch (i - apps::count()) {
+        if (isSdFile(i)) {
+            if (!sdcard::mount()) {
+                ui::toast("No SD card found", col::danger);
+                return;
+            }
+            Firmware fw;
+            installer::Check check = sdcard::inspect(sdFile(i).path, fw);
+            nav::push(screens::details(fw, check));
+            return;
+        }
+        switch (i - apps::count() - (int)sdFiles.size()) {
             case 0: nav::push(screens::store()); break;
             case 1: nav::push(screens::sdBrowser()); break;
             case 2: nav::push(screens::transfer()); break;
@@ -55,7 +96,8 @@ class Home : public Screen {
     void appTile(int i, int x, int cy, int size, float t) {
         uint16_t c = mix(colorOf(i), col::surface, t * 170);
         canvas.fillSmoothRoundRect(x - size / 2, cy - size / 2, size, size, size / 4, c);
-        char letter[2] = {(char)toupper(apps::get(i).name[0]), 0};
+        String name = itemName(i);
+        char letter[2] = {(char)toupper(name.length() ? name[0] : '?'), 0};
         canvas.setFont(font::title());
         canvas.setTextDatum(middle_center);
         canvas.setTextColor(mix(TFT_WHITE, c, t * 120));
@@ -63,6 +105,13 @@ class Home : public Screen {
     }
 
 public:
+    void refreshLibrary() {
+        scanSdShortcuts();
+        sel = min(sel, count() - 1);
+    }
+
+    void onEnter() override { refreshLibrary(); }
+
     void onKey(const KeyEvent& e) override {
         switch (e.key) {
             case Key::Left: case Key::Up: sel = max(0, sel - 1); break;
@@ -97,7 +146,7 @@ public:
             float t = min(1.0f, fabsf(d));
             int size = 56 - 18 * t;
             int x = 120 + d * 70;
-            if (isApp(i)) {
+            if (isApp(i) || isSdFile(i)) {
                 appTile(i, x, cy, size, t);
             } else {
                 uint16_t c = mix(fixed(i).color, col::surface, t * 170);
@@ -107,9 +156,14 @@ public:
         }
         canvas.drawRoundRect(120 - 32, cy - 32, 64, 64, 17, mix(colorOf(sel), col::bg, 110));
 
-        String name = isApp(sel) ? apps::get(sel).name : String(fixed(sel).name);
-        String desc = isApp(sel) ? "Installed app" + (apps::get(sel).version.length() ? " - " + apps::get(sel).version : String())
-                                 : String(fixed(sel).desc);
+        String name = itemName(sel);
+        String desc;
+        if (isApp(sel))
+            desc = "Installed app" + (apps::get(sel).version.length() ? " - " + apps::get(sel).version : String());
+        else if (isSdFile(sel))
+            desc = "On SD card - select to install";
+        else
+            desc = fixed(sel).desc;
         canvas.setFont(font::title());
         canvas.setTextDatum(top_center);
         canvas.setTextColor(col::text);
@@ -121,19 +175,28 @@ public:
         canvas.setTextColor(col::muted);
         canvas.drawString(desc, 120, 101);
 
-        // Page dots
-        int x = 120 - (n * 6 + 6) / 2;
-        for (int i = 0; i < n; i++) {
-            if (i == sel) {
-                canvas.fillSmoothRoundRect(x, 113, 10, 4, 2, accent());
-                x += 14;
-            } else {
-                canvas.fillSmoothCircle(x + 2, 115, 2, isApp(i) ? col::muted : col::faint);
-                x += 6;
+        // Compact position indicator when the SD library makes the carousel long.
+        if (n <= 18) {
+            int x = 120 - (n * 6 + 6) / 2;
+            for (int i = 0; i < n; i++) {
+                if (i == sel) {
+                    canvas.fillSmoothRoundRect(x, 113, 10, 4, 2, accent());
+                    x += 14;
+                } else {
+                    canvas.fillSmoothCircle(x + 2, 115, 2, (isApp(i) || isSdFile(i)) ? col::muted : col::faint);
+                    x += 6;
+                }
             }
+        } else {
+            canvas.setFont(font::small());
+            canvas.setTextDatum(middle_center);
+            canvas.setTextColor(col::muted);
+            canvas.drawString(String(sel + 1) + "/" + n, 120, 115);
         }
         if (isApp(sel))
             ui::footer({{"lr", "choose"}, {"ok", "start"}, {"tab", "remove"}});
+        else if (isSdFile(sel))
+            ui::footer({{"lr", "choose"}, {"ok", "install"}});
         else
             ui::footer({{"lr", "choose"}, {"ok", "open"}, {"1-9", "jump"}});
     }
@@ -145,4 +208,5 @@ Home homeScreen;
 
 namespace screens {
 Screen* home() { return &homeScreen; }
+void refreshHomeLibrary() { homeScreen.refreshLibrary(); }
 }
