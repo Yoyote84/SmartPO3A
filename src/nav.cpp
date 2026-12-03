@@ -14,6 +14,8 @@ void push(Screen* s) {
 
 void pop() {
     if (stack.size() > 1) stack.pop_back();
+    if (!stack.empty() && stack.back() == screens::home())
+        screens::refreshHomeLibrary();
 }
 
 void reset(Screen* s) {
