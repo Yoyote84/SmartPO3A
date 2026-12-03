@@ -10,6 +10,7 @@
 namespace {
 // The Cardputer's microSD slot (M5Cardputer's SD example), on its own SPI bus.
 constexpr int PIN_SCK = 40, PIN_MISO = 39, PIN_MOSI = 14, PIN_CS = 12;
+constexpr int PIN_LORA_CS = 5;  // SX1262 NSS on the M5Stack Cap LoRa-1262
 constexpr size_t MAX_ENTRIES = 256;  // per folder; keeps a huge folder from filling RAM
 constexpr uint8_t IMAGE_MAGIC = 0xE9;
 constexpr uint16_t CHIP_ESP32S3 = 9;
@@ -23,6 +24,47 @@ bool endsWithBin(const String& name) {
 String baseName(const String& path) {
     int slash = path.lastIndexOf('/');
     return slash < 0 ? path : path.substring(slash + 1);
+}
+
+void collectFirmwareFiles(const String& path, uint8_t depth,
+                          std::vector<sdcard::FirmwareFile>& out, size_t maxFiles) {
+    if (out.size() >= maxFiles || depth > 3) return;
+    File dir = SD.open(path);
+    if (!dir || !dir.isDirectory()) {
+        if (dir) dir.close();
+        return;
+    }
+
+    // Keep parent directory handles short-lived: only descend after closing it.
+    std::vector<String> folders;
+    bool isDir = false;
+    for (String full = dir.getNextFileName(&isDir);
+         full.length() && out.size() < maxFiles;
+         full = dir.getNextFileName(&isDir)) {
+        String name = baseName(full);
+        if (name.startsWith(".") || name == "System Volume Information") continue;
+        if (isDir) {
+            if (depth < 3 && folders.size() < 32) folders.push_back(full);
+            continue;
+        }
+        if (!endsWithBin(name)) continue;
+        File f = SD.open(full);
+        if (!f) continue;
+        sdcard::FirmwareFile item;
+        item.name = name;
+        item.path = full;
+        item.size = f.size();
+        String base = name.substring(0, name.length() - 4);
+        item.color = catalog::tileColor(base.c_str());
+        f.close();
+        out.push_back(item);
+    }
+    dir.close();
+
+    for (const String& folder : folders) {
+        if (out.size() >= maxFiles) break;
+        collectFirmwareFiles(folder, depth + 1, out, maxFiles);
+    }
 }
 
 const char* chipName(uint16_t id) {
@@ -69,9 +111,20 @@ namespace sdcard {
 
 bool mount() {
     if (mounted) return true;
+
+    // Cardputer ADV microSD and Cap LoRa-1262 share SCK/MISO/MOSI.
+    // Keep the SX1262 deselected before starting the SD transaction on the bus.
+    pinMode(PIN_LORA_CS, OUTPUT);
+    digitalWrite(PIN_LORA_CS, HIGH);
+    pinMode(PIN_CS, OUTPUT);
+    digitalWrite(PIN_CS, HIGH);
+    delayMicroseconds(10);
+
     SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI, PIN_CS);
     mounted = SD.begin(PIN_CS, SPI, 25000000);
     if (!mounted) {
+        digitalWrite(PIN_CS, HIGH);
+        digitalWrite(PIN_LORA_CS, HIGH);
         SD.end();
         SPI.end();
     }
@@ -80,9 +133,26 @@ bool mount() {
 
 void unmount() {
     if (!mounted) return;
+    // Leave both SPI peripherals inactive when the shared bus is released.
+    digitalWrite(PIN_CS, HIGH);
+    digitalWrite(PIN_LORA_CS, HIGH);
     SD.end();
     SPI.end();
     mounted = false;
+}
+
+bool scanFirmware(std::vector<FirmwareFile>& out, size_t maxFiles) {
+    out.clear();
+    const bool wasMounted = mounted;
+    if (!maxFiles || !mount()) return false;
+    collectFirmwareFiles("/", 0, out, maxFiles);
+    if (!wasMounted) unmount();
+
+    std::sort(out.begin(), out.end(), [](const FirmwareFile& a, const FirmwareFile& b) {
+        const int cmp = strcasecmp(a.name.c_str(), b.name.c_str());
+        return cmp ? cmp < 0 : strcmp(a.path.c_str(), b.path.c_str()) < 0;
+    });
+    return true;
 }
 
 bool list(const String& path, bool allFiles, Listing& out) {
@@ -124,7 +194,7 @@ installer::Check inspect(const String& path, Firmware& fw) {
     fw = Firmware();
     fw.name = endsWithBin(name) ? name.substring(0, name.length() - 4) : name;
     if (fw.name.length() > 40) fw.name = fw.name.substring(0, 40);
-    fw.id = "sd:" + name;  // installing the same file again updates it
+    fw.id = "sd:" + path;  // full path distinguishes same-named files in separate folders
     fw.author = "SD card";
     fw.about = "From the SD card: " + path;
     fw.color = catalog::tileColor(fw.name.c_str());
